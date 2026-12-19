@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><title>Grand Theft AUTOEXEC VI · Chore Chase</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at center,#201034 0%,#090715 75%);color:#fff;font:700 14px/1.4 monospace}
+main{width:min(96vw,calc((100dvh - 148px)*1.3333),1120px);margin:5px auto;user-select:none;-webkit-user-select:none}
+header,footer,nav{display:flex;align-items:center;gap:9px}
+header{justify-content:space-between;margin:0 0 10px;letter-spacing:1.8px;font-size:12px}
+header b{color:#58eeee}header i{color:#ff71c9}header small{color:#bcadd9;letter-spacing:1px}
+section{outline:1px solid #685987;box-shadow:0 0 42px #44227833;position:relative}
+canvas{display:block;width:100%;aspect-ratio:4/3;touch-action:none;cursor:crosshair;-webkit-touch-callout:none}
+#msg{position:absolute;inset:0;background:#000b;display:grid;place-items:center;text-align:center;padding:12px}
+#msg[hidden]{display:none}
+nav{margin:13px auto 8px}
+button{font:inherit;border:1px solid #544371;border-bottom-width:3px;background:#201731;color:#f3eeff;cursor:pointer;touch-action:manipulation;height:44px;flex:1;border-radius:5px}
+button:active{transform:translateY(2px);background:#482669}
+button:focus-visible{outline:2px solid #fcf;outline-offset:2px}
+nav button{font-size:22px;color:#59ffff}
+#go{font-size:14px;letter-spacing:1px;flex:1.6;background:#ffee57;color:#201731;border-color:#998039;padding:0 4px}
+footer button{font-size:12px;height:37px}
+@media(max-width:415px){header{font-size:11px;letter-spacing:.9px}header small{letter-spacing:.6px}#go{font-size:12px}}
+@media(max-width:330px){header small{display:none}}
+@media(orientation:portrait) and (pointer:coarse){nav button{height:64px}footer button{height:46px}}
+@media(max-height:520px) and (orientation:landscape){
+ main{width:min(98vw,calc((100dvh - 16px)*1.3333 + 184px));display:grid;gap:0 8px;grid-template-columns:84px 1fr 84px;grid-template-rows:1fr;margin:8px auto}
+ header{display:none}section{grid-column:2;grid-row:1}nav,footer{display:contents}
+ button,#go{align-self:center;grid-column:3;grid-row:1;font-size:12px;height:54px}
+ [data-key="ArrowLeft"],[data-key="KeyP"],[data-key="KeyM"]{grid-column:1}
+ [data-key="KeyP"],[data-key="KeyT"]{align-self:start}
+ [data-key="KeyM"],#go{align-self:end}
+ [data-key^="Arrow"]{height:38%;font-size:28px}
+}
+@media(min-width:680px) and (min-height:640px){canvas{image-rendering:pixelated}}
+</style>
+</head>
+<body>
+<main>
+<header><b>AUTOEXEC VI <i> / </i> CHORE CHASE</b><small>TEMPLEOS • HOLYC</small></header>
+<section><canvas width="640" height="480" aria-label="Chore Chase, an endless TempleOS driving game. Press Space to play and steer with arrows or A and D."></canvas><div id="msg" role="status">Booting TempleOS…</div></section>
+<nav aria-label="Drive">
+<button aria-label="Steer left" data-key="ArrowLeft">◀</button>
+<button id="go" data-key="Space">START / RETRY</button>
+<button aria-label="Steer right" data-key="ArrowRight">▶</button>
+</nav>
+<footer><button data-key="KeyP">Pause</button><button data-key="KeyM">Sound</button><button data-key="KeyT">Title</button></footer>
+</main>
+<!-- TempleOS and HolyC by Terry A. Davis. Wasm port from neonprecinct/TemplsOSWASM e5f3a8f.
+     Browser host for AutoExec.HC. All gameplay and artwork run inside TempleOS. -->
+<script>
+"use strict";
+const $=q=>document.querySelector(q), screenBox=$('canvas'),msg=$('#msg');
+const ctx=screenBox.getContext("2d",{alpha:false}),pixels=ctx.createImageData(640,480);
+const rgba=new Uint32Array(pixels.data.buffer);
+const keys={Space:[57,32],ArrowRight:[205,-1],ArrowLeft:[203,-1],KeyA:[30,97],KeyD:[32,100],
+  KeyP:[25,112],KeyM:[50,109],KeyT:[20,116],Escape:[1,-1]};
+let os,buf,palette,entry,audio,osc,gain,old=0,stopped=false;
+function audioOn(){
+  try{
+    if(!audio){
+      audio=new AudioContext();osc=audio.createOscillator();gain=audio.createGain();
+      gain.gain.value=0;osc.type='square';osc.connect(gain);gain.connect(audio.destination);osc.start();
+    }
+    if(audio.state==='suspended')audio.resume();
+  }catch{}
+}
+function tone(hz){
+  if(!osc||!gain||old===hz)return;
+  old=hz;
+  if(hz)osc.frequency.setValueAtTime(hz,audio.currentTime);
+  gain.gain.setTargetAtTime(hz?0.047:0,audio.currentTime,0.008);
+}
+function press(code){
+  if(!os || !keys[code])return;
+  audioOn();
+  if(stopped){if(code==='Space')location.reload();return}
+  const [sc,ch]=keys[code];
+  os.keyEvent(ch,sc,0,0);os.keyEvent(ch,sc,0,1);
+  if(code==='Escape'){
+    stopped=true;tone(0);msg.textContent='Back at the TempleOS prompt. Press Start to reboot the game.';msg.hidden=false;
+  }
+}
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey||!Object.hasOwn(keys,e.code))return;
+  e.preventDefault();if(!e.repeat)press(e.code);
+});
+document.querySelectorAll('button').forEach(b=>{
+ b.onpointerdown=e=>{if(e.button===0){e.preventDefault();press(b.dataset.key)}};
+ b.onclick=e=>{if(e.detail===0)press(b.dataset.key)};
+});
+function pointer(e){
+ if(!os)return;
+ const r=screenBox.getBoundingClientRect();
+ os.pointerEvent(Math.max(0,Math.min(639,Math.floor((e.clientX-r.left)*640/r.width))),
+   Math.max(0,Math.min(479,Math.floor((e.clientY-r.top)*480/r.height))),4);
+}
+screenBox.onpointermove=pointer;
+screenBox.onpointerdown=e=>{audioOn();pointer(e)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)tone(0)});
+async function inflate(data){
+ return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+}
+function fault(e){tone(0);msg.hidden=false;msg.textContent="Game unavailable. "+e.message;console.error(e)}
+async function boot(){
+ if(location.protocol==="file:")throw Error("Serve the docs folder over HTTP. See README.md for the local command.");
+ async function bytes(path){
+  const response=await fetch(path);
+  if(!response.ok)throw Error(path+" returned HTTP "+response.status);
+  return new Uint8Array(await response.arrayBuffer());
+ }
+ // Load from the same Pages subdirectory. Some hosts decompress gzip on the way.
+ const [game,data]=await Promise.all([bytes("./AutoExec.HC"),bytes("./runtime.wasm.gz")]);
+ const ker=await WebAssembly.compile(data[0]===0x1f && data[1]===0x8b ? await inflate(data) : data);
+ const disk=await inflate(WebAssembly.Module.customSections(ker,'temple.volume.gz')[0]);
+ let value,depth=0;
+ function resume(){
+  depth++;
+  try{return value=entry(0n,0n,0n,0n,0n,0n,0n)}
+  finally{depth--}
+ }
+ function execute(p,n){
+  const prev=entry;
+  try{entry=new WebAssembly.Instance(new WebAssembly.Module(buf.subarray(p,p+n)),{h:{svc:os.svc}}).exports.f;return resume()}
+  finally{if(depth)entry=prev}
+ }
+ const browser={execute,resume,sin:Math.sin,cos:Math.cos,clock:()=>performance.now(),
+  date:()=>(BigInt(Date.now())<<32n)/86400000n+(719527n<<32n)};
+ os=(await WebAssembly.instantiate(ker,{browser,math:Math})).exports;
+ buf=new Uint8Array(os.memory.buffer);palette=new Uint32Array(buf.buffer,os.canvasPalette(),16);
+ buf.set(disk,os.mount());os.resize(640,480);
+ for(const key of [110,110,324,323])os.key(key);
+ function command(line){value=undefined;for(const c of line)os.key(c.charCodeAt(0));os.key(13);return value}
+ const ptr=Number(command("CAlloc("+(game.length+1)+");"));
+ if(!ptr)throw Error("TempleOS memory unavailable.");
+ buf.set(game,ptr);
+ command('FileWrite("AutoExec.HC",'+ptr+','+game.length+');');command('Free('+ptr+');');
+ command('Clear;');command('#include "AutoExec.HC";');
+ os.paint(0);
+ if(!os.drawingWait())throw Error("HolyC could not start.");
+ msg.hidden=true;
+ let before=0;
+ function show(t){
+  try{
+    if(!document.hidden && t-before>=15){
+      const p=os.paint(Math.min(40,Math.floor(t-before)));before=t;
+      for(let i=0;i<rgba.length;i++)rgba[i]=palette[buf[p+i]];
+      ctx.putImageData(pixels,0,0);
+      tone(os.soundHz());
+    }
+    if(!stopped)requestAnimationFrame(show);
+  }catch(e){fault(e)}
+ }
+ requestAnimationFrame(show);
+}
+boot().catch(fault);
+</script></body></html>

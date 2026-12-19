@@ -1,0 +1,17 @@
+{
+  "name": "templebox",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A native SDL2 window for the TempleOS WebAssembly port, running in Node.js",
+  "main": "templebox.cjs",
+  "scripts": {
+    "start": "node play.cjs",
+    "test": "node test.cjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "koffi": "3.5.1"
+  }
+}
