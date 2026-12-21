@@ -42,7 +42,7 @@ npm ci
 node play.cjs
 ```
 
-Use Alt+Enter for fullscreen or start with `node play.cjs --scale 2`. Esc returns to the temporary TempleOS prompt. Run `npm test` in the desktop directory for a headless test of the actual game, including steering, disk collection, strikes and retry.
+Use Alt+Enter for fullscreen or start with `node play.cjs --scale 2`. Esc returns to the temporary TempleOS prompt. Move to the top edge or press **F10** to open the pull-down menus. Use the arrows and Enter to choose a command. Esc dismisses the menu. Run `npm test` in the desktop directory for a headless test of the actual game, including steering, disk collection, strikes and retry.
 
 ## GitHub Pages
 
@@ -52,6 +52,6 @@ In **Settings → Pages**, select **Deploy from a branch**, choose **main** and 
 
 Terry A. Davis created TempleOS and HolyC. The car shading follows the surface-normal and dithering techniques in `T:/Demo/Graphics/Shading.HC`. This independent arcade parody uses original artwork and music.
 
-The kernel and disk come from [neonprecinct/TemplsOSWASM at e5f3a8f](https://github.com/neonprecinct/TemplsOSWASM/tree/e5f3a8f4dfc5dccd4adcc6464ac804873f31ec13). To rebuild the included runtime from that revision, run `node tools/build-runtime.cjs /path/to/TemplsOSWASM`. The script adds the compressed disk to the kernel as a Wasm custom section. Both versions of the game load the same runtime and HolyC file.
+The kernel and disk come from [neonprecinct/TemplsOSWASM at ad3f628](https://github.com/neonprecinct/TemplsOSWASM/tree/ad3f628023238c89a78e74b6781861a539979571). To rebuild the included runtime from that revision, run `node tools/build-runtime.cjs /path/to/TemplsOSWASM`. The script adds the compressed disk to the kernel as a Wasm custom section. Both versions of the game load the same runtime and HolyC file.
 
 The optional desktop host uses [Koffi](https://koffi.dev/) and [SDL2](https://www.libsdl.org/).

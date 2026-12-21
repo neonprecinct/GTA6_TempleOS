@@ -61,5 +61,19 @@ try {
  key(41,27);await until(()=>os.inputWaiting()===0);
  assert.equal(os.soundHz(),0);assert.equal(g.command("7*6;"),42n);
  console.log('PASS title, three strikes incl. two chore calls, retry and Esc to prompt');
+ // Exercise the actual desktop after the game releases its input queue.
+ os.terminalMenu();
+ key(67);step();
+ const menu=os.terminalMenu();
+ assert(menu);
+ assert.equal(Buffer.from(os.memory.buffer,menu+1,4).toString('ascii'),'File');
+ key(41);step();assert.equal(os.terminalMenu(),0);
+ const mouse=(kind,x,y)=>push(kind,e=>{e[16]=1;e[18]=1;e.writeInt32LE(x,20);e.writeInt32LE(y,24);});
+ mouse(0x400,405,3);step();assert(os.terminalMenu());
+ mouse(0x401,405,3);mouse(0x400,405,44);mouse(0x402,405,44);step();
+ assert.equal(os.inputWaiting(),2);
+ key(41);step();assert.equal(os.inputWaiting(),0);
+ assert.equal(g.command('1+2;'),3n);
+ console.log('PASS desktop F10, top edge, drag to FileMgr, Esc and HolyC prompt');
 }finally{app.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

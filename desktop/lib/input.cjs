@@ -123,9 +123,13 @@ function input(os, display) {
       held.clear();
       return;
     }
-    if (reading()) {
+    // Both an idle desktop and a waiting program can own a menu.
+    if (!shift && !ctrl && !alt) {
       const base = scan & 127;
-      if (!shift && !ctrl && !alt && [68, 1, 28, 75, 77, 72, 80].includes(base) && os.menuKey(base)) return;
+      if (base === 68 && repeat) return;
+      if (os.menuKey([68, 1, 28, 75, 77, 72, 80].includes(base) ? base : 0)) return;
+    }
+    if (reading()) {
       if (!scan && ch < 0) return;
       if (repeat && held.has(code) && (os.inputPending() > 8 || (arrows.has(code) && pair()))) return;
       const owner = os.inputOwner();
@@ -227,6 +231,7 @@ function input(os, display) {
     const [x, y] = display.point(e.readInt32LE(20), e.readInt32LE(24));
     const outside = x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT;
     if (outside && !buttons) {
+      os.menuPointer(0, 0, -1);
       display.showCursor(true);
       return;
     }
@@ -236,8 +241,7 @@ function input(os, display) {
         return;
       }
       if (buttons || os.inputWaiting() >= 2 || os.drawingWait()) point(x, y, 2, false);
-      else if (os.inputWaiting() === 1) os.menuPointer(x, y, 2);
-      else os.motion(x, y);
+      else if (!os.menuPointer(x, y, 2) && !os.inputWaiting()) os.motion(x, y);
       return;
     }
     const button = e[16];
